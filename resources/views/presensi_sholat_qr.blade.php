@@ -299,9 +299,9 @@
                     <div class="rfid-icon"><i class="fas fa-wifi" style="transform: rotate(90deg);"></i></div>
                     <h2>Siap tap kartu</h2>
                     <p>Tempelkan kartu RFID ke reader. Nomor kartu akan terisi otomatis.</p>
-                    <input type="text" id="rfidInput" autocomplete="off" autofocus
+                    <input type="text" id="rfidInput" autocomplete="off"
                            inputmode="numeric" enterkeyhint="done"
-                           placeholder="Menunggu kartu...">
+                           placeholder="Menunggu kartu..." tabindex="0">
                     <div class="rfid-note">Reader keyboard wedge · tekan Enter juga bisa</div>
                 </div>
             </div>
