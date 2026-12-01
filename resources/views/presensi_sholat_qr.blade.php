@@ -619,14 +619,38 @@
             try { json = await res.json(); } catch(e) {}
 
             if (res.ok && json.ok) {
-                await Swal.fire({ icon: 'success', title: 'Berhasil', text: json.message || 'Presensi sholat berhasil.', confirmButtonColor: '#a855f7' });
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: json.message || 'Presensi sholat berhasil.',
+                    confirmButtonColor: '#a855f7',
+                    timer: 1000,
+                    timerProgressBar: true,
+                    showConfirmButton: false
+                });
             } else {
                 var rawMsg = (json && json.message) ? String(json.message) : ('Presensi gagal (HTTP ' + res.status + ').');
                 var errMsg = friendlyScanError(rawMsg, nokartu);
-                await Swal.fire({ icon: 'error', title: 'Gagal', text: errMsg, confirmButtonColor: '#a855f7' });
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: errMsg,
+                    confirmButtonColor: '#a855f7',
+                    timer: 1000,
+                    timerProgressBar: true,
+                    showConfirmButton: false
+                });
             }
         } catch(e) {
-            await Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal mengirim data. Coba lagi.', confirmButtonColor: '#a855f7' });
+            await Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Gagal mengirim data. Coba lagi.',
+                confirmButtonColor: '#a855f7',
+                timer: 1000,
+                timerProgressBar: true,
+                showConfirmButton: false
+            });
         } finally {
             isPosting = false;
             rfidBuffer = '';
