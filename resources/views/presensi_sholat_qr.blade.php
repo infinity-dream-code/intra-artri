@@ -624,7 +624,7 @@
                     title: 'Berhasil',
                     text: json.message || 'Presensi sholat berhasil.',
                     confirmButtonColor: '#a855f7',
-                    timer: 1500,
+                    timer: 2000,
                     timerProgressBar: true,
                     showConfirmButton: false
                 });
@@ -636,7 +636,7 @@
                     title: 'Gagal',
                     text: errMsg,
                     confirmButtonColor: '#a855f7',
-                    timer: 1500,
+                    timer: 2000,
                     timerProgressBar: true,
                     showConfirmButton: false
                 });
@@ -647,7 +647,7 @@
                 title: 'Error',
                 text: 'Gagal mengirim data. Coba lagi.',
                 confirmButtonColor: '#a855f7',
-                timer: 1500,
+                timer: 2000,
                 timerProgressBar: true,
                 showConfirmButton: false
             });
