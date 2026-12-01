@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Presensi Sholat QR</title>
+    <title>Presensi Sholat</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -79,11 +79,40 @@
         .title { font-size: 1.1rem; font-weight: 600; color: #a855f7; }
         .status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: #64748b; }
         .dot { width: 9px; height: 9px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.12); }
+        .mode-switch {
+            display: flex;
+            gap: 8px;
+            padding: 0 16px 12px;
+        }
+        .mode-btn {
+            flex: 1;
+            border: 1px solid #e9d5ff;
+            background: #fff;
+            color: #7c3aed;
+            border-radius: 999px;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .mode-btn.active {
+            background: #a855f7;
+            border-color: #a855f7;
+            color: #fff;
+        }
         .content { padding: 0; }
+        .panel { display: none; }
+        .panel.active { display: block; }
         .scanner-wrap {
             position: relative;
             width: 100%;
-            height: calc(100vh - 92px);
+            height: calc(100vh - 148px);
             background: #000;
             overflow: hidden;
         }
@@ -92,7 +121,6 @@
             top: 0; left: 0;
             width: 100%; height: 100%;
             object-fit: cover;
-            /* Perbaiki kiri-kanan (mirror) agar tidak kebalik */
             transform: scaleX(-1);
         }
         #canvas { display: none; }
@@ -142,6 +170,80 @@
             text-align: center;
             background: #fff7ff;
         }
+        .rfid-wrap {
+            min-height: calc(100vh - 148px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px 40px;
+            gap: 18px;
+            background: radial-gradient(circle at top, #f3e8ff 0%, #fff7ff 55%, #fff7ff 100%);
+        }
+        .rfid-card {
+            width: min(88vw, 360px);
+            background: #fff;
+            border: 1px solid #edd9ff;
+            border-radius: 24px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(168, 85, 247, 0.12);
+        }
+        .rfid-icon {
+            width: 88px; height: 88px;
+            margin: 0 auto 16px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(180deg, #f3e8ff, #ede9fe);
+            color: #7c3aed;
+            font-size: 2rem;
+            position: relative;
+        }
+        .rfid-icon::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 999px;
+            border: 2px solid rgba(168, 85, 247, 0.25);
+            animation: pulse 1.6s ease-out infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 1; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        .rfid-card h2 {
+            margin: 0 0 8px;
+            font-size: 1.15rem;
+            color: #5b21b6;
+        }
+        .rfid-card p {
+            margin: 0 0 18px;
+            font-size: 0.9rem;
+            color: #6b607f;
+            line-height: 1.45;
+        }
+        #rfidInput {
+            width: 100%;
+            border: 1.5px solid #e9d5ff;
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 1.05rem;
+            font-family: inherit;
+            text-align: center;
+            letter-spacing: 0.04em;
+            outline: none;
+            background: #faf5ff;
+        }
+        #rfidInput:focus {
+            border-color: #a855f7;
+            box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.12);
+        }
+        .rfid-note {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 12px;
+        }
         @media (min-width: 960px) {
             body { justify-content: flex-start; }
             .app { max-width: none; width: calc(100% - 272px); margin-left: 272px; }
@@ -158,7 +260,7 @@
             <button class="burger" id="drawerToggle" type="button" aria-label="Menu">
                 <span></span><span></span><span></span>
             </button>
-            <div class="title">Presensi Sholat QR</div>
+            <div class="title" id="pageTitle">Presensi Sholat</div>
         </div>
         <div class="status" id="status">
             <span class="dot"></span>
@@ -166,19 +268,44 @@
         </div>
     </div>
 
+    <div class="mode-switch" role="tablist" aria-label="Mode scan">
+        <button type="button" class="mode-btn active" id="btnModeQr" data-mode="qr">
+            <i class="fas fa-qrcode"></i> QR
+        </button>
+        <button type="button" class="mode-btn" id="btnModeRfid" data-mode="rfid">
+            <i class="fas fa-id-card"></i> RFID
+        </button>
+    </div>
+
     <div class="content">
-        <div class="scanner-wrap">
-            <video id="video" autoplay playsinline muted></video>
-            <canvas id="canvas"></canvas>
-            <div class="scan-overlay">
-                <div class="scan-box">
-                    <div class="c3"></div>
-                    <div class="c4"></div>
-                    <div class="scan-line"></div>
+        <div class="panel active" id="panelQr">
+            <div class="scanner-wrap">
+                <video id="video" autoplay playsinline muted></video>
+                <canvas id="canvas"></canvas>
+                <div class="scan-overlay">
+                    <div class="scan-box">
+                        <div class="c3"></div>
+                        <div class="c4"></div>
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="hint" id="hint">Arahkan kamera ke QR Code</div>
+        </div>
+
+        <div class="panel" id="panelRfid">
+            <div class="rfid-wrap">
+                <div class="rfid-card">
+                    <div class="rfid-icon"><i class="fas fa-wifi" style="transform: rotate(90deg);"></i></div>
+                    <h2>Siap tap kartu</h2>
+                    <p>Tempelkan kartu RFID ke reader. Nomor kartu akan terisi otomatis.</p>
+                    <input type="text" id="rfidInput" autocomplete="off" autofocus
+                           inputmode="numeric" enterkeyhint="done"
+                           placeholder="Menunggu kartu...">
+                    <div class="rfid-note">Reader keyboard wedge · tekan Enter juga bisa</div>
                 </div>
             </div>
         </div>
-        <div class="hint" id="hint">Arahkan kamera ke QR Code</div>
     </div>
 </div>
 
@@ -248,7 +375,7 @@
             </form>
         </li>
     </ul>
-    <div class="drawer-footer">App Ver : 1.2.1</div>
+    <div class="drawer-footer">App Ver : 1.2.2</div>
 </aside>
 
 <script>
@@ -265,14 +392,21 @@
     const hintEl   = document.getElementById('hint');
     const video    = document.getElementById('video');
     const canvas   = document.getElementById('canvas');
+    const rfidInput = document.getElementById('rfidInput');
+    const panelQr   = document.getElementById('panelQr');
+    const panelRfid = document.getElementById('panelRfid');
+    const btnModeQr = document.getElementById('btnModeQr');
+    const btnModeRfid = document.getElementById('btnModeRfid');
 
+    let mode = 'qr';
     let stream    = null;
     let rafId     = null;
     let isPosting = false;
     let isScanning = false;
-    // Default mirror ON: webcam biasanya kebalik kiri-kanan
     let mirrorX = true;
     let rotated180 = false;
+    let rfidBuffer = '';
+    let rfidTimer = null;
 
     function setStatus(text, isReady) {
         var c = isReady ? '#22c55e' : '#f59e0b';
@@ -288,7 +422,7 @@
     }
 
     function tick() {
-        if (!isScanning) return;
+        if (!isScanning || mode !== 'qr') return;
         if (video.readyState === video.HAVE_ENOUGH_DATA) {
             var w = video.videoWidth;
             var h = video.videoHeight;
@@ -296,7 +430,6 @@
             canvas.height = h;
             var ctx = canvas.getContext('2d');
             ctx.save();
-            // Samakan dengan preview agar QR terbaca benar
             if (mirrorX && rotated180) {
                 ctx.translate(w, h);
                 ctx.scale(-1, -1);
@@ -320,11 +453,10 @@
     }
 
     async function startScanner() {
-        if (stream) return;
+        if (stream || mode !== 'qr') return;
         setStatus('Starting...', false);
         hintEl.textContent = 'Meminta izin kamera...';
 
-        // Prioritas kamera belakang (environment) agar tidak "selfie kebalik"
         var attempts = [
             { video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
             { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
@@ -374,6 +506,69 @@
         video.srcObject = null;
     }
 
+    function focusRfidInput(clearValue) {
+        if (mode !== 'rfid') return;
+        if (clearValue) rfidInput.value = '';
+        setTimeout(function() {
+            rfidInput.focus({ preventScroll: true });
+        }, 30);
+    }
+
+    function setMode(next) {
+        if (next === mode) return;
+        mode = next;
+        btnModeQr.classList.toggle('active', mode === 'qr');
+        btnModeRfid.classList.toggle('active', mode === 'rfid');
+        panelQr.classList.toggle('active', mode === 'qr');
+        panelRfid.classList.toggle('active', mode === 'rfid');
+
+        if (mode === 'qr') {
+            setStatus('Ready', true);
+            hintEl.textContent = 'Arahkan kamera belakang ke QR Code';
+            startScanner();
+        } else {
+            stopScanner();
+            setStatus('Ready', true);
+            focusRfidInput(true);
+        }
+    }
+
+    btnModeQr.addEventListener('click', function() { setMode('qr'); });
+    btnModeRfid.addEventListener('click', function() { setMode('rfid'); });
+
+    rfidInput.addEventListener('keydown', function(e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var val = (rfidInput.value || '').trim();
+        if (!val) return;
+        onScanSuccess(val);
+    });
+
+    // Cadangan: reader kadang mengirim karakter saat fokus hilang
+    document.addEventListener('keypress', function(e) {
+        if (mode !== 'rfid' || isPosting) return;
+        if (e.target === rfidInput) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+        if (e.key === 'Enter') {
+            var val = (rfidBuffer || rfidInput.value || '').trim();
+            rfidBuffer = '';
+            if (val) onScanSuccess(val);
+            return;
+        }
+        if (e.key && e.key.length === 1) {
+            rfidBuffer += e.key;
+            rfidInput.value = rfidBuffer;
+            clearTimeout(rfidTimer);
+            rfidTimer = setTimeout(function() { rfidBuffer = ''; }, 120);
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (mode !== 'rfid') return;
+        if (e.target.closest('button, a, .swal2-container, .drawer, .mode-switch')) return;
+        focusRfidInput(false);
+    });
+
     async function onScanSuccess(decodedText) {
         if (isPosting) return;
         var nokartu = (decodedText || '').trim();
@@ -384,7 +579,12 @@
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
 
         setStatus('Processing...', false);
-        hintEl.textContent = 'Terbaca: ' + nokartu + ' (mengirim...)';
+        if (mode === 'qr') {
+            hintEl.textContent = 'Terbaca: ' + nokartu + ' (mengirim...)';
+        } else {
+            rfidInput.value = nokartu;
+            rfidInput.blur();
+        }
 
         try {
             var res = await fetch(@json(route('presensi-sholat.post-sholat')), {
@@ -410,15 +610,27 @@
             await Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal mengirim data. Coba lagi.', confirmButtonColor: '#a855f7' });
         } finally {
             isPosting = false;
+            rfidBuffer = '';
             setStatus('Ready', true);
-            hintEl.textContent = 'Arahkan kamera belakang ke QR Code';
-            isScanning = true;
-            rafId = requestAnimationFrame(tick);
+            if (mode === 'qr') {
+                hintEl.textContent = 'Arahkan kamera belakang ke QR Code';
+                isScanning = true;
+                rafId = requestAnimationFrame(tick);
+            } else {
+                focusRfidInput(true);
+            }
         }
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        startScanner();
+        var params = new URLSearchParams(window.location.search);
+        var initial = (params.get('mode') || 'qr').toLowerCase() === 'rfid' ? 'rfid' : 'qr';
+        if (initial === 'rfid') {
+            mode = 'qr';
+            setMode('rfid');
+        } else {
+            startScanner();
+        }
     });
 </script>
 </body>
