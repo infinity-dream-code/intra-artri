@@ -533,6 +533,7 @@
     btnModeRfid.addEventListener('click', function() { setMode('rfid'); });
 
     rfidInput.addEventListener('keydown', function(e) {
+        if (mode !== 'rfid' || isPosting) return;
         if (e.key !== 'Enter') return;
         e.preventDefault();
         var val = (rfidInput.value || '').trim();
@@ -563,6 +564,22 @@
         if (e.target.closest('button, a, .swal2-container, .drawer, .mode-switch')) return;
         focusRfidInput(false);
     });
+
+    function friendlyScanError(msg, nokartu) {
+        var m = String(msg || '').trim();
+        var card = String(nokartu || '').trim();
+        if (/^QR\s*SALAH$/i.test(m) || /kartu tidak terdaftar/i.test(m)) {
+            if (mode === 'rfid') {
+                return card
+                    ? ('Kartu RFID tidak terdaftar: ' + card)
+                    : 'Kartu RFID tidak terdaftar atau tidak valid.';
+            }
+            return card
+                ? ('QR/kartu tidak terdaftar: ' + card)
+                : 'QR/kartu tidak terdaftar atau tidak valid.';
+        }
+        return m || 'Presensi gagal.';
+    }
 
     async function onScanSuccess(decodedText) {
         if (isPosting) return;
@@ -599,7 +616,9 @@
             if (res.ok && json.ok) {
                 await Swal.fire({ icon: 'success', title: 'Berhasil', text: json.message || 'Presensi haid berhasil.', confirmButtonColor: '#a855f7' });
             } else {
-                await Swal.fire({ icon: 'error', title: 'Gagal', text: (json && json.message) ? json.message : 'Presensi gagal (HTTP ' + res.status + ').', confirmButtonColor: '#a855f7' });
+                var rawMsg = (json && json.message) ? String(json.message) : ('Presensi gagal (HTTP ' + res.status + ').');
+                var errMsg = friendlyScanError(rawMsg, nokartu);
+                await Swal.fire({ icon: 'error', title: 'Gagal', text: errMsg, confirmButtonColor: '#a855f7' });
             }
         } catch(e) {
             await Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal mengirim data. Coba lagi.', confirmButtonColor: '#a855f7' });

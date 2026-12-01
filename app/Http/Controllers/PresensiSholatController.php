@@ -130,13 +130,15 @@ class PresensiSholatController extends Controller
                     'ok' => false,
                     'message' => $resMessage ?: 'Presensi sudah pernah dilakukan untuk kartu ini.',
                     'data' => $data,
+                    'result' => $resultCode,
                 ], 422);
             }
 
             return response()->json([
                 'ok' => false,
-                'message' => $resMessage ?: 'Presensi sholat gagal.',
+                'message' => $this->friendlyPresensiMessage($resMessage, $resultCode, 'Presensi sholat gagal.'),
                 'data' => $data,
+                'result' => $resultCode,
             ], 422);
         }
 
@@ -151,7 +153,7 @@ class PresensiSholatController extends Controller
 
         return response()->json([
             'ok' => false,
-            'message' => $data['PesanRespon'] ?? 'Presensi sholat gagal.',
+            'message' => $this->friendlyPresensiMessage($data['PesanRespon'] ?? null, null, 'Presensi sholat gagal.'),
             'data' => $data,
         ], 422);
     }
@@ -243,13 +245,15 @@ class PresensiSholatController extends Controller
                     'ok' => false,
                     'message' => $resMessage ?: 'Presensi haid sudah pernah dilakukan untuk kartu ini.',
                     'data' => $data,
+                    'result' => $resultCode,
                 ], 422);
             }
 
             return response()->json([
                 'ok' => false,
-                'message' => $resMessage ?: 'Presensi haid gagal.',
+                'message' => $this->friendlyPresensiMessage($resMessage, $resultCode, 'Presensi haid gagal.'),
                 'data' => $data,
+                'result' => $resultCode,
             ], 422);
         }
 
@@ -263,7 +267,7 @@ class PresensiSholatController extends Controller
 
         return response()->json([
             'ok' => false,
-            'message' => $data['PesanRespon'] ?? 'Presensi haid gagal.',
+            'message' => $this->friendlyPresensiMessage($data['PesanRespon'] ?? null, null, 'Presensi haid gagal.'),
             'data' => $data,
         ], 422);
     }
@@ -1061,6 +1065,22 @@ class PresensiSholatController extends Controller
     {
         return isset($e['NamaCust']) || isset($e['NAMA']) || isset($e['NAMASISWA'])
             || isset($e['NOCUST']) || isset($e['nocust']) || isset($e['NIS']) || isset($e['NOKARTU']);
+    }
+
+    /**
+     * API VPS sering mengembalikan "QR SALAH" untuk kartu tidak terdaftar,
+     * termasuk saat input dari RFID — ubah ke pesan yang netral.
+     */
+    private function friendlyPresensiMessage(?string $resMessage, ?string $resultCode, string $fallback): string
+    {
+        $msg = trim((string) $resMessage);
+        $code = strtoupper(trim((string) $resultCode));
+
+        if ($code === 'KARTU_TIDAK_TERDAFTAR' || strcasecmp($msg, 'QR SALAH') === 0) {
+            return 'Kartu tidak terdaftar atau tidak valid.';
+        }
+
+        return $msg !== '' ? $msg : $fallback;
     }
 
     private function generateJwt(array $payload): string
